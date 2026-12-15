@@ -71,3 +71,7 @@ cd duanju-assistant
 - 标签格式为 `v主版本.次版本.修订号`，必须高于最新正式版。工作流从标签生成 `versionName` 和 `versionCode`，无需手改 Gradle。后两段各为 0–999，不带前导零。
 - 在 `main` 上手动运行 **Auto Tag** 可演练版本计算、构建和临时签名，不会创建标签或 Release。
 - 正式签名使用 `android-release` 环境中的 `ANDROID_KEYSTORE_BASE64` 和 `ANDROID_KEYSTORE_PASSWORD`。保留原密钥的离线备份，切勿提交密钥或密码。
+
+## 开源协议
+
+短剧助手采用 [MIT 许可证](LICENSE)。允许使用、修改、分发和商用，请保留版权声明和许可声明。
