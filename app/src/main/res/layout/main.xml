@@ -1,0 +1,42 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:fitsSystemWindows="true">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="22dp"
+        android:paddingTop="32dp" android:paddingBottom="32dp">
+        <TextView style="@style/Title" android:text="@string/app_name"
+            android:gravity="center_vertical" android:textSize="26sp"
+            android:drawableStart="@drawable/ic_app" android:drawablePadding="14dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="28dp" android:background="@drawable/card"
+            android:orientation="vertical" android:padding="20dp">
+            <Switch android:id="@+id/automatic" style="@style/Title"
+                android:minHeight="48dp" android:text="自动上滑" android:switchPadding="12dp"/>
+            <TextView style="@style/Body" android:text="红果短剧的广告倒计时结束后，看到「上滑继续观看短剧」就上滑一次。"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginVertical="18dp" android:background="#E5ECE8"/>
+            <TextView android:id="@+id/status" style="@style/Title" android:textSize="16sp"
+                android:textColor="#006C53" android:accessibilityLiveRegion="polite"/>
+            <TextView android:id="@+id/instruction" style="@style/Body"
+                android:layout_marginTop="6dp"/>
+            <Button android:id="@+id/action" style="@style/Action" android:layout_marginTop="20dp"/>
+        </LinearLayout>
+
+        <TextView style="@style/Title" android:text="最近一次识别" android:textSize="16sp"
+            android:layout_marginTop="26dp"/>
+        <TextView android:id="@+id/recent" style="@style/Body" android:layout_marginTop="6dp"/>
+        <TextView style="@style/Title" android:text="使用说明" android:textSize="16sp"
+            android:layout_marginTop="24dp"/>
+        <TextView style="@style/Body" android:layout_marginTop="6dp"
+            android:text="请保持亮屏，竖屏全屏播放红果短剧。锁屏或切到其他应用时，助手不会上滑。"/>
+        <TextView style="@style/Body" android:layout_marginTop="10dp"
+            android:text="无障碍服务用于读取红果提示和执行上滑。仅在本机保存最近一次识别状态和时间，不截屏、不联网。"/>
+        <Button android:id="@+id/settings" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            style="@android:style/Widget.Material.Button.Borderless.Colored"
+            android:text="管理无障碍权限"/>
+    </LinearLayout>
+</ScrollView>

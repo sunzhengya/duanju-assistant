@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">短剧助手</string>
+    <string name="service_description">开启自动上滑后，仅在红果短剧前台读取底部提示。出现“上滑继续观看短剧”时，模拟一次上滑。不会点击广告、截屏或联网。</string>
+    <string name="recent_format">%1$s\n%2$s</string>
+</resources>
