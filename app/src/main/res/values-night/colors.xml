@@ -1,0 +1,23 @@
+<resources>
+    <color name="base">#10131D</color>
+    <color name="ink">#F5F7FF</color>
+    <color name="secondary">#C1CADC</color>
+    <color name="link">#78B9FF</color>
+    <color name="accent">#166FE2</color>
+    <color name="panel">#B2212737</color>
+    <color name="edge">#375E78A1</color>
+    <color name="sheen">#0E70DA</color>
+    <color name="veil">#3D5C6981</color>
+    <color name="line">#26FFFFFF</color>
+    <color name="well">#323E58</color>
+    <color name="good">#55DB97</color>
+    <color name="bad">#FFB473</color>
+    <color name="track">#576071</color>
+    <color name="splash">#22BBDDFF</color>
+    <color name="sky">#193870</color>
+    <color name="wave">#164654</color>
+    <color name="violet">#392D65</color>
+    <color name="moon">#C1AFFF</color>
+    <color name="actiontext">#FFFFFF</color>
+    <bool name="light_bars">false</bool>
+</resources>

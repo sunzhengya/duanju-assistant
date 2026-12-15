@@ -1,42 +1,96 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:fitsSystemWindows="true">
-    <LinearLayout
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:paddingHorizontal="22dp"
-        android:paddingTop="32dp" android:paddingBottom="32dp">
-        <TextView style="@style/Title" android:text="@string/app_name"
-            android:gravity="center_vertical" android:textSize="26sp"
-            android:drawableStart="@drawable/ic_app" android:drawablePadding="14dp"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true">
 
-        <LinearLayout
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="28dp" android:background="@drawable/card"
-            android:orientation="vertical" android:padding="20dp">
-            <Switch android:id="@+id/automatic" style="@style/Title"
-                android:minHeight="48dp" android:text="自动上滑" android:switchPadding="12dp"/>
-            <TextView style="@style/Body" android:text="红果短剧的广告倒计时结束后，看到「上滑继续观看短剧」就上滑一次。"/>
-            <View android:layout_width="match_parent" android:layout_height="1dp"
-                android:layout_marginVertical="18dp" android:background="#E5ECE8"/>
-            <TextView android:id="@+id/status" style="@style/Title" android:textSize="16sp"
-                android:textColor="#006C53" android:accessibilityLiveRegion="polite"/>
-            <TextView android:id="@+id/instruction" style="@style/Body"
-                android:layout_marginTop="6dp"/>
-            <Button android:id="@+id/action" style="@style/Action" android:layout_marginTop="20dp"/>
+    <cn.duanju.assistant.SkyView android:layout_width="match_parent" android:layout_height="match_parent"/>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true" android:scrollbars="none">
+        <LinearLayout android:id="@+id/content" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="18dp" android:layout_gravity="center_horizontal">
+
+            <LinearLayout style="@style/Row" android:layout_marginTop="6dp">
+                <TextView style="@style/Grow" android:text="@string/app_name" android:textSize="30sp"
+                    android:letterSpacing="-0.03"/>
+                <ImageButton android:id="@+id/help" android:layout_width="48dp" android:layout_height="48dp"
+                    android:background="@drawable/glass" android:src="@drawable/ic_help" android:contentDescription="使用说明"/>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card" android:paddingTop="18dp" android:paddingBottom="18dp">
+                <LinearLayout style="@style/Row">
+                    <ImageView android:layout_width="44dp" android:layout_height="44dp"
+                        android:src="@drawable/ic_app" android:layout_marginEnd="12dp" android:importantForAccessibility="no"/>
+                    <Switch android:id="@+id/automatic" style="@style/Toggle" android:text="自动上滑" android:textSize="21sp"
+                        android:layout_width="0dp" android:layout_weight="1"/>
+                </LinearLayout>
+                <TextView android:id="@+id/status" style="@style/Title" android:textSize="15sp"
+                    android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"/>
+                <TextView android:id="@+id/instruction" style="@style/Body" android:layout_marginTop="4dp"/>
+                <Button android:id="@+id/action" style="@style/Action" android:layout_marginTop="16dp"/>
+                <LinearLayout style="@style/Row" android:layout_marginTop="16dp">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:orientation="vertical" android:layout_marginEnd="18dp">
+                        <TextView style="@style/Body" android:text="今日上滑" android:textSize="13sp"/>
+                        <TextView android:id="@+id/count" style="@style/Title" android:textSize="24sp"/>
+                    </LinearLayout>
+                    <View android:layout_width="1dp" android:layout_height="36dp" android:background="@color/line"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:orientation="vertical" android:layout_marginStart="18dp">
+                        <TextView android:id="@+id/last_time" style="@style/Body" android:textSize="13sp"/>
+                        <TextView android:id="@+id/recent" style="@style/Title" android:textSize="14sp" android:layout_marginTop="4dp"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+                <LinearLayout style="@style/Row">
+                    <TextView style="@style/Grow" android:text="睡眠定时器" android:drawableStart="@drawable/ic_moon"
+                        android:drawablePadding="10dp"/>
+                    <Button android:id="@+id/custom" style="@style/Link" android:text="自定义"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/presets" style="@style/Row" android:layout_marginTop="4dp">
+                    <Button android:id="@+id/min15" style="@style/Pill" android:text="15 分钟"/>
+                    <Button android:id="@+id/min30" style="@style/Pill" android:text="30 分钟" android:layout_marginStart="6dp"/>
+                    <Button android:id="@+id/min60" style="@style/Pill" android:text="60 分钟" android:layout_marginStart="6dp"/>
+                    <Button android:id="@+id/min90" style="@style/Pill" android:text="90 分钟" android:layout_marginStart="6dp"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/running" style="@style/Row" android:visibility="gone">
+                    <TextView android:id="@+id/remaining" style="@style/Grow" android:textSize="26sp"
+                        android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"/>
+                    <Button android:id="@+id/extend" style="@style/Link" android:text="+15 分钟"/>
+                    <Button android:id="@+id/cancel" style="@style/Link" android:text="取消" android:textColor="@color/bad"
+                        android:layout_marginStart="8dp"/>
+                </LinearLayout>
+                <View style="@style/Rule" android:layout_marginTop="14dp"/>
+                <LinearLayout android:id="@+id/mode" style="@style/Row" android:clickable="true" android:focusable="true"
+                    android:background="?android:attr/selectableItemBackground">
+                    <TextView style="@style/Body" android:layout_width="wrap_content" android:text="结束时" />
+                    <TextView android:id="@+id/mode_label" style="@style/Body" android:layout_width="0dp" android:layout_weight="1"
+                        android:gravity="end|center_vertical" android:textColor="@color/ink" android:textSize="15sp"
+                        android:drawableEnd="@drawable/ic_arrow" android:drawablePadding="4dp"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+                <Switch android:id="@+id/floating" style="@style/Toggle" android:drawableStart="@drawable/ic_overlay"
+                    android:drawablePadding="10dp" android:text="悬浮开关"/>
+                <View style="@style/Rule"/>
+                <Button android:id="@+id/tile" style="@style/Link" android:text="下拉快捷开关"
+                    android:layout_width="match_parent" android:drawableStart="@drawable/ic_tiles" android:drawablePadding="10dp"
+                    android:drawableEnd="@drawable/ic_arrow" android:padding="0dp" android:gravity="start|center_vertical"
+                    android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold"/>
+                <View style="@style/Rule"/>
+                <LinearLayout android:id="@+id/checks" style="@style/Row" android:focusable="true" android:clickable="true"
+                    android:background="?android:attr/selectableItemBackground">
+                    <TextView style="@style/Grow" android:text="设备检查" android:drawableStart="@drawable/ic_pulse"
+                        android:drawablePadding="10dp"/>
+                    <TextView android:id="@+id/check_label" style="@style/Body" android:layout_width="wrap_content"
+                        android:drawableEnd="@drawable/ic_arrow" android:drawablePadding="4dp"/>
+                </LinearLayout>
+            </LinearLayout>
+            <TextView style="@style/Body" android:gravity="center" android:textSize="13sp" android:layout_marginTop="18dp"
+                android:text="仅在本机识别提示 · 不联网 · 不截屏"/>
+            <Button android:id="@+id/settings" style="@style/Link" android:layout_gravity="center_horizontal"
+                android:text="管理无障碍权限"/>
         </LinearLayout>
-
-        <TextView style="@style/Title" android:text="最近一次识别" android:textSize="16sp"
-            android:layout_marginTop="26dp"/>
-        <TextView android:id="@+id/recent" style="@style/Body" android:layout_marginTop="6dp"/>
-        <TextView style="@style/Title" android:text="使用说明" android:textSize="16sp"
-            android:layout_marginTop="24dp"/>
-        <TextView style="@style/Body" android:layout_marginTop="6dp"
-            android:text="请保持亮屏，竖屏全屏播放红果短剧。锁屏或切到其他应用时，助手不会上滑。"/>
-        <TextView style="@style/Body" android:layout_marginTop="10dp"
-            android:text="无障碍服务用于读取红果提示和执行上滑。仅在本机保存最近一次识别状态和时间，不截屏、不联网。"/>
-        <Button android:id="@+id/settings" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="10dp"
-            style="@android:style/Widget.Material.Button.Borderless.Colored"
-            android:text="管理无障碍权限"/>
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</FrameLayout>

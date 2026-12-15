@@ -7,14 +7,14 @@ enum Prompt {
     NONE, READY, COUNTDOWN;
 
     private static final Pattern SPACES = Pattern.compile("[\\s\\p{Z}\\u200b]+");
-    private static final Pattern WAIT = Pattern.compile("[0-9０-９]*秒后可继续上滑观看短剧");
+    private static final Pattern WAIT = Pattern.compile("[0-9０-９]*秒后可继续上滑(?:观看|播放)短剧");
 
     static Prompt classify(CharSequence label, int centerY, int screenHeight) {
         if (label == null || label.length() > 64 || centerY < screenHeight * 0.80
                 || centerY >= screenHeight) return NONE;
         String text = SPACES.matcher(label).replaceAll("");
         if (WAIT.matcher(text).matches()) return COUNTDOWN;
-        return text.equals("上滑继续观看短剧") ? READY : NONE;
+        return text.equals("上滑继续观看短剧") || text.equals("上滑继续播放短剧") ? READY : NONE;
     }
 
     Prompt merge(Prompt other) {

@@ -15,6 +15,13 @@ android {
         versionName providers.gradleProperty('releaseVersionName').getOrElse('0.1.0')
     }
 
+    buildTypes {
+        debug {
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
