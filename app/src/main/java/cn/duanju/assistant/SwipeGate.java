@@ -11,15 +11,22 @@ final class SwipeGate {
     private boolean retried;
     private long retryAt = -1;
     private int window = -1;
+    private int screenWidth, screenHeight;
     private long readySince = -1;
     private long clearSince = -1;
     private long lastSample = -1;
 
     static boolean fullScreen(int width, int height, int left, int top, int right, int bottom) {
-        if (width <= 0 || height <= 0 || width > height) return false;
+        if (width <= 0 || height <= 0) return false;
         int visibleWidth = Math.min(right, width) - Math.max(0, left);
         int visibleHeight = Math.min(bottom, height) - Math.max(0, top);
         return visibleWidth >= width * 0.92 && visibleHeight >= height * 0.85;
+    }
+
+    void viewport(int width, int height) {
+        if (screenWidth != width || screenHeight != height) interrupt();
+        screenWidth = width;
+        screenHeight = height;
     }
 
     // A package change or unreadable window is not proof that the ad has gone.

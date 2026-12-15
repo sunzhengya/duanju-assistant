@@ -10,19 +10,66 @@ public class SwipeGateTest {
     @Test public void fullScreenChecksVisibleAreaOnPhonesAndFoldables() {
         assertTrue(SwipeGate.fullScreen(1080, 2400, 0, 84, 1080, 2290));
         assertTrue(SwipeGate.fullScreen(1920, 1920, 0, 0, 1920, 1920));
-        assertFalse(SwipeGate.fullScreen(2400, 1080, 0, 0, 2400, 1080));
+        assertTrue(SwipeGate.fullScreen(2670, 1200, 0, 0, 2670, 1200));
+        assertFalse(SwipeGate.fullScreen(2670, 1200, 0, 0, 1335, 1200));
+        assertFalse(SwipeGate.fullScreen(2670, 1200, 0, 240, 2670, 1440));
         assertFalse(SwipeGate.fullScreen(1080, 2400, 0, 0, 1080, 1200));
         assertFalse(SwipeGate.fullScreen(1080, 2400, 500, 0, 1580, 2400));
         assertFalse(SwipeGate.fullScreen(0, 0, 0, 0, 0, 0));
     }
 
+    @Test public void landscapeLiveAdWaitsForUpperRightEpisodeHint() {
+        for (int second = 4; second >= 0; second--) {
+            Prompt hint = classify(second + "s 后可继续上滑观看", 1975, 132, 2670, 1200);
+            assertEquals(COUNTDOWN, hint);
+            assertFalse(gate.observe(hint, 1, (4 - second) * 1000));
+        }
+        Prompt hint = classify("上滑继续观看剧集", 2006, 132, 2670, 1200);
+        assertEquals(READY, hint);
+        assertFalse(gate.observe(hint, 1, 5000));
+        assertTrue(gate.observe(hint, 1, 5350));
+        assertFalse(gate.observe(hint, 1, 5700));
+        assertFalse(gate.observe(hint, 1, 6050));
+    }
+
+    @Test public void ignoresLiveRoomGameAndRewardControls() {
+        assertEquals(NONE, classify("点击进入直播间", 1335, 774, 2670, 1200));
+        assertEquals(NONE, classify("观看40s后可多领300金币", 2010, 132, 2670, 1200));
+        assertEquals(NONE, classify("倒计时结束后即可滑动", 1335, 251, 2670, 1200));
+        assertEquals(NONE, classify("点击进入游戏", 600, 1920, 1200, 2670));
+        assertEquals(NONE, classify("上滑继续观看剧集", 200, 132, 2670, 1200));
+        assertEquals(NONE, classify("上滑继续观看剧集", 2000, 980, 2670, 1200));
+        assertEquals(NONE, classify("上滑继续观看剧集", 2700, 132, 2670, 1200));
+        assertEquals(NONE, classify("上滑继续观看", 2006, 132, 2670, 1200));
+        assertEquals(NONE, classify("上滑继续观看剧集领金币", 2006, 132, 2670, 1200));
+    }
+
+    @Test public void portraitGameAndLiveAdHints() {
+        assertEquals(READY, classify("上滑继续看短剧", 632, 2476, 1200, 2670));
+        assertEquals(COUNTDOWN, classify("4秒后可继续上滑观看短剧", 638, 2512, 1200, 2670));
+        assertEquals(READY, classify("上滑继续观看短剧", 638, 2512, 1200, 2670));
+        assertEquals(NONE, classify("上滑继续看短剧", 630, 1200, 1200, 2670));
+    }
+
+    @Test public void rotationRequiresFreshConfirmationWithoutReplayingConsumedGesture() {
+        gate.viewport(1200, 2670);
+        assertFalse(gate.observe(READY, 1, 0));
+        gate.viewport(2670, 1200);
+        assertFalse(gate.observe(READY, 1, 350));
+        gate.viewport(2670, 1200);
+        assertTrue(gate.observe(READY, 1, 700));
+        gate.viewport(1200, 2670);
+        assertFalse(gate.observe(READY, 1, 1050));
+        assertFalse(gate.observe(READY, 1, 1400));
+    }
+
     @Test public void screenshotSequence() {
         for (int second = 7; second >= 0; second--) {
-            Prompt hint = classify(second + "秒后可继续上滑观看短剧", 2510, 2670);
+            Prompt hint = classify(second + "秒后可继续上滑观看短剧", 600, 2510, 1200, 2670);
             assertEquals(COUNTDOWN, hint);
             assertFalse(gate.observe(hint, 1, 7000 - second * 1000));
         }
-        Prompt hint = classify("上滑继续观看短剧", 2510, 2670);
+        Prompt hint = classify("上滑继续观看短剧", 600, 2510, 1200, 2670);
         assertEquals(READY, hint);
         assertFalse(gate.observe(hint, 1, 8000));
         assertTrue(gate.observe(hint, 1, 8350));
@@ -30,14 +77,14 @@ public class SwipeGateTest {
     }
 
     @Test public void rejectsUnrelatedLabelsAndPositions() {
-        assertEquals(NONE, classify(null, 2510, 2670));
-        assertEquals(NONE, classify("上滑继续观看短剧", 1200, 2670));
-        assertEquals(NONE, classify("上滑继续观看短剧", 2800, 2670));
-        assertEquals(NONE, classify("广告", 2510, 2670));
-        assertEquals(NONE, classify("查看详情", 2510, 2670));
-        assertEquals(NONE, classify("7秒后上滑继续观看短剧", 2510, 2670));
-        assertEquals(READY, classify(" 上滑 继续\n观看短剧 ", 2510, 2670));
-        assertEquals(COUNTDOWN, classify("７ 秒后可继续上滑观看短剧", 2510, 2670));
+        assertEquals(NONE, classify(null, 600, 2510, 1200, 2670));
+        assertEquals(NONE, classify("上滑继续观看短剧", 600, 1200, 1200, 2670));
+        assertEquals(NONE, classify("上滑继续观看短剧", 600, 2800, 1200, 2670));
+        assertEquals(NONE, classify("广告", 600, 2510, 1200, 2670));
+        assertEquals(NONE, classify("查看详情", 600, 2510, 1200, 2670));
+        assertEquals(NONE, classify("7秒后上滑继续观看短剧", 600, 2510, 1200, 2670));
+        assertEquals(READY, classify(" 上滑 继续\n观看短剧 ", 600, 2510, 1200, 2670));
+        assertEquals(COUNTDOWN, classify("７ 秒后可继续上滑观看短剧", 600, 2510, 1200, 2670));
     }
 
     @Test public void countdownAlwaysWins() {
@@ -80,11 +127,11 @@ public class SwipeGateTest {
     }
 
     @Test public void recognizesPlaybackOnlyAtBottomAndAfterCountdown() {
-        assertEquals(READY, classify("上滑继续播放短剧", 850, 1000));
-        assertEquals(COUNTDOWN, classify("０ 秒后可继续上滑播放短剧", 820, 1000));
-        assertEquals(NONE, classify("上滑继续播放短剧", 799, 1000));
-        assertEquals(NONE, classify("上滑继续播放短剧并领取奖励", 880, 1000));
-        assertEquals(NONE, classify("上滑继续播放", 880, 1000));
+        assertEquals(READY, classify("上滑继续播放短剧", 240, 850, 480, 1000));
+        assertEquals(COUNTDOWN, classify("０ 秒后可继续上滑播放短剧", 240, 820, 480, 1000));
+        assertEquals(NONE, classify("上滑继续播放短剧", 240, 799, 480, 1000));
+        assertEquals(NONE, classify("上滑继续播放短剧并领取奖励", 240, 880, 480, 1000));
+        assertEquals(NONE, classify("上滑继续播放", 240, 880, 480, 1000));
     }
 
     private void refuseFirstGesture() {

@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
         automatic.setOnClickListener(v -> state.enable(automatic.isChecked()));
         floating.setOnClickListener(v -> {
             state.prefs.edit().putBoolean(Assistant.FLOATING, floating.isChecked()).apply();
-            if (floating.isChecked()) toast("在红果竖屏播放时可拖动按钮，轻点暂停或继续");
+            if (floating.isChecked()) toast("在红果全屏播放时可拖动按钮，轻点暂停或继续");
         });
         findViewById(R.id.settings).setOnClickListener(v -> openSettings());
         findViewById(R.id.checks).setOnClickListener(v -> checks());
@@ -135,7 +135,7 @@ public final class MainActivity extends Activity {
         } else if (!state.enabled()) {
             hero("已暂停", "开启后仅对前台的红果短剧生效，广告倒计时期间不会上滑。", "开启自动上滑", () -> state.enable(true));
         } else {
-            hero("已开启", "亮屏、解锁并竖屏全屏播放。出现继续提示后，助手会上滑一次。", "打开红果短剧", this::openPlayer);
+            hero("已开启", "保持亮屏、解锁并全屏播放。横竖屏都能识别继续提示，自动上滑一次。", "打开红果短剧", this::openPlayer);
         }
         String result = !authorized ? "待授权" : !connected ? "未连接" : playerVersion == null ? "未安装红果" : "服务已连接";
         label(R.id.check_label).setText(result);
@@ -212,7 +212,7 @@ public final class MainActivity extends Activity {
 
     private void chooseMode() {
         Sheets sheet = new Sheets(this, "定时结束时");
-        sheet.note("到时会停止自动上滑。仅当红果仍在前台竖屏全屏时才返回桌面。其他应用、分屏或锁屏时不会操作。");
+        sheet.note("到时会停止自动上滑。仅当红果仍在前台全屏时才返回桌面。其他应用、分屏或锁屏时不会操作。");
         sheet.note("返回桌面后，红果可能继续播放声音。手动暂停自动上滑会取消定时。");
         if (Build.VERSION.SDK_INT < 28) sheet.note("Android 9 及以上可选择自动锁屏。");
         else sheet.note("选择锁屏后，助手会先确认已到达系统桌面，再锁定手机。");
@@ -246,7 +246,7 @@ public final class MainActivity extends Activity {
     private void help() {
         Sheets sheet = new Sheets(this, "使用说明");
         sheet.note("1   在无障碍设置中启用短剧助手，返回这里打开自动上滑。");
-        sheet.note("2   打开红果短剧，保持亮屏、解锁、竖屏全屏。助手只识别底部提示，不跳过广告。");
+        sheet.note("2   打开红果短剧，保持亮屏、解锁并全屏播放。助手会在竖屏底部或横屏右上角识别继续提示，不跳过广告。");
         sheet.note("3   可开启悬浮开关，拖动到屏幕边缘，轻点暂停或继续。暂停会取消定时。");
         sheet.note("4   先选择定时结束时的操作，再点时长开始。若系统关闭了服务，返回桌面或锁屏可能无法执行。");
         sheet.note("今日上滑只计已完成的手势，不代表播放集数。文字无法识别时请手动上滑。");

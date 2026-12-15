@@ -10,6 +10,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
 import android.graphics.Path;
 import android.graphics.Point;
 import android.graphics.Rect;
@@ -77,6 +78,12 @@ public final class SwipeService extends AccessibilityService {
         if (Assistant.TARGET.equals(String.valueOf(event.getPackageName()))) schedule(80);
     }
 
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        stopChecking();
+        schedule(350);
+    }
+
     private void schedule(long delay) {
         if (scheduled || state == null || !(state.enabled() || state.floating())) return;
         scheduled = true;
@@ -96,7 +103,7 @@ public final class SwipeService extends AccessibilityService {
         Rect bounds = new Rect();
         root.getBoundsInScreen(bounds);
         if (!SwipeGate.fullScreen(size.x, size.y, bounds.left, bounds.top, bounds.right, bounds.bottom)) {
-            if (state.enabled()) state.record("请将红果切回竖屏全屏");
+            if (state.enabled()) state.record("请将红果切回全屏");
             return null;
         }
         return root;
@@ -126,6 +133,7 @@ public final class SwipeService extends AccessibilityService {
         }
 
         Point size = screenSize();
+        gate.viewport(size.x, size.y);
         Prompt prompt = readPrompt(root, size);
         if (prompt == Prompt.COUNTDOWN) state.record("已识别倒计时，等待上滑提示");
         if (!inFlight && gate.observe(prompt, root.getWindowId(), SystemClock.elapsedRealtime())) {
@@ -158,20 +166,24 @@ public final class SwipeService extends AccessibilityService {
     private Prompt readPrompt(AccessibilityNodeInfo root, Point size) {
         Prompt result = Prompt.NONE;
         Rect rect = new Rect();
-        for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText("短剧")) {
+        for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(Prompt.SEARCH_TEXT)) {
             if (!node.isVisibleToUser() || !Assistant.TARGET.equals(String.valueOf(node.getPackageName()))) continue;
             node.getBoundsInScreen(rect);
-            if (rect.isEmpty() || rect.centerX() < 0 || rect.centerX() >= size.x) continue;
-            result = result.merge(Prompt.classify(node.getText(), rect.centerY(), size.y))
-                    .merge(Prompt.classify(node.getContentDescription(), rect.centerY(), size.y));
+            if (rect.isEmpty()) continue;
+            int x = rect.centerX(), y = rect.centerY();
+            result = result.merge(Prompt.classify(node.getText(), x, y, size.x, size.y))
+                    .merge(Prompt.classify(node.getContentDescription(), x, y, size.x, size.y));
         }
         return result;
     }
 
     private void swipe(Point size) {
         Path path = new Path();
-        path.moveTo(size.x * 0.5f, size.y * 0.68f);
-        path.lineTo(size.x * 0.5f, size.y * 0.26f);
+        // Landscape ads place the live-room button in the center and a detail card below it.
+        boolean landscape = size.x > size.y;
+        float x = size.x * (landscape ? 0.30f : 0.50f);
+        path.moveTo(x, size.y * (landscape ? 0.56f : 0.68f));
+        path.lineTo(x, size.y * (landscape ? 0.18f : 0.26f));
         GestureDescription gesture = new GestureDescription.Builder()
                 .addStroke(new GestureDescription.StrokeDescription(path, 0, 320)).build();
         inFlight = dispatchGesture(gesture, new GestureResultCallback() {
