@@ -6,9 +6,13 @@
 
 *Duanju Assistant is an unofficial Android accessibility app for Hongguo Duanju. It swipes up once when the prompt to resume playback appears after an ad.*
 
-## 如何开启红果短剧自动上滑
+## 下载安装
 
-仓库目前提供源码。请先按下方的[构建说明](#从源码构建-apk)生成 APK，再安装到手机上。
+**[下载短剧助手 v0.1.0 APK](https://github.com/sunzhengya/duanju-assistant/releases/download/v0.1.0/duanju-assistant-0.1.0.apk)** · [最新版本与校验信息](https://github.com/sunzhengya/duanju-assistant/releases/latest) · [从源码构建](#从源码构建-apk)
+
+在安卓手机上打开下载的 `.apk` 文件，按系统提示安装。如果之前安装过调试版，因签名不同无法覆盖安装，请先卸载旧版短剧助手。卸载会清除本地设置，安装后需要重新授权。
+
+## 如何开启红果短剧自动上滑
 
 1. 打开「短剧助手」，点「去无障碍设置」。
 2. 在系统的已安装服务或已下载的应用中找到「短剧助手」，阅读权限提示，确认后开启服务。
