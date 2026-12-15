@@ -5,4 +5,6 @@ local.properties
 **/build/
 *.keystore
 *.jks
+*.p12
+*.pfx
 .DS_Store

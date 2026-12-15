@@ -1,0 +1,135 @@
+name: Android Release
+run-name: ${{ github.event_name == 'push' && github.ref_name || 'Release rehearsal' }}
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '仅演练，不发布。输入一个待验证的版本号，如 v0.1.1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: android-release-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      code: ${{ steps.version.outputs.code }}
+      previous: ${{ steps.version.outputs.previous }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate version and source commit
+        id: version
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          bash scripts/release-version.sh "$TAG" "$previous" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
+      - name: Test and build unsigned APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease \
+            -PreleaseVersionName="$VERSION" -PreleaseVersionCode="$CODE"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: ${{ github.event_name == 'push' && 'android-release' || 'android-rehearsal' }}
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+      CODE: ${{ needs.build.outputs.code }}
+      PREVIOUS: ${{ needs.build.outputs.previous }}
+      APK: duanju-assistant.apk
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-apk
+
+      - name: Check package and version
+        run: |
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging app-release-unsigned.apk > badging.txt
+          grep -F "package: name='cn.duanju.assistant' versionCode='$CODE' versionName='${TAG#v}' " badging.txt
+          if grep -q 'application-debuggable' badging.txt; then exit 1; fi
+
+      - name: Sign and verify APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          store="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$store"' EXIT
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            printf '%s' "${KEYSTORE_BASE64:?Missing release keystore}" | base64 --decode > "$store"
+          else
+            export STORE_PASSWORD="$(openssl rand -hex 32)"
+            keytool -genkeypair -alias duanju-assistant -keystore "$store" -storetype PKCS12 \
+              -keyalg RSA -keysize 3072 -validity 1 -storepass:env STORE_PASSWORD \
+              -keypass:env STORE_PASSWORD -dname "CN=Rehearsal"
+          fi
+          unset KEYSTORE_BASE64
+          apksigner sign --ks "$store" --ks-key-alias duanju-assistant --ks-pass env:STORE_PASSWORD \
+            --v4-signing-enabled false --out "$APK" app-release-unsigned.apk
+          unset STORE_PASSWORD
+          apksigner verify --verbose --print-certs "$APK" | tee certificate.txt
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            grep -Fx 'Signer #1 certificate SHA-256 digest: 90e481efcdbba038b74c3e8c8c90b4644cfe40b60d14295bc52aee049424c107' certificate.txt
+          fi
+          zipalign -c -p 4 "$APK"
+          sha256sum "$APK" | tee SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$PREVIOUS"
+          gh release create "$TAG" "$APK" SHA256SUMS.txt --verify-tag --latest \
+            --title "短剧助手 $TAG · 红果短剧自动上滑" --generate-notes \
+            --notes-start-tag "$PREVIOUS" \
+            --notes "适用于 Android 8.0 及以上。请下载 [duanju-assistant.apk](https://github.com/$GH_REPO/releases/download/$TAG/$APK) 安装或更新。"
+          gh release download "$TAG" --pattern "$APK" --dir verify
+          cmp "$APK" "verify/$APK"
