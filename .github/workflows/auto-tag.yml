@@ -1,0 +1,95 @@
+name: Auto Tag
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/src/main/**'
+      - 'app/src/release/**'
+      - 'app/*.gradle'
+      - 'app/*.pro'
+      - 'build.gradle'
+      - 'gradle.properties'
+      - 'settings.gradle'
+      - 'gradle/**'
+      - 'gradlew'
+      - '!**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-tag-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.next.outputs.tag }}
+      exists: ${{ steps.next.outputs.exists }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Choose next version
+        id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          # Confirm the actual diff even when GitHub skips path filtering on large pushes.
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- app/src/main app/src/release \
+              'app/*.gradle' 'app/*.pro' build.gradle gradle.properties settings.gradle gradle gradlew ':(exclude)**/*.md')
+            if [[ -z "$changed" ]]; then
+              echo "No application changes"
+              exit 0
+            fi
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if git merge-base --is-ancestor HEAD "$latest"; then
+            echo "Already released at or before $latest"
+            exit 0
+          fi
+          git merge-base --is-ancestor "$latest" HEAD
+          # Reserve numbers even when a prior build is still running.
+          base=$(git tag --sort=-version:refname | awk '/^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ {print; exit}')
+          if [[ $(git rev-list -1 "$base") == "$GITHUB_SHA" ]]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            bash scripts/release-version.sh "$base" "$latest" >> "$GITHUB_OUTPUT"
+          elif git merge-base --is-ancestor HEAD "$base"; then
+            echo "Newer commit already tagged $base"
+          else
+            bash scripts/release-version.sh auto "$base" >> "$GITHUB_OUTPUT"
+          fi
+
+  dispatch:
+    needs: plan
+    if: needs.plan.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Create tag and dispatch Android Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          EXISTS: ${{ needs.plan.outputs.exists }}
+        shell: bash
+        run: |
+          ref=main
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if [[ "$EXISTS" != true ]]; then
+              gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+            fi
+            ref=$TAG
+          fi
+          # Tags created with GITHUB_TOKEN don't emit another Actions push run.
+          gh workflow run release.yml --ref "$ref" -f tag="$TAG"

@@ -12,13 +12,20 @@ version_code() {
 }
 
 tag=${1:?Expected release tag}
-code=$(version_code "$tag")
 if [[ -n ${2:-} ]]; then
   previous=$(version_code "$2")
+  if [[ $tag == auto ]]; then
+    # The code packs three decimal places per minor/patch segment, plus one.
+    printf -v tag 'v%d.%d.%d' "$((previous / 1000000))" "$((previous / 1000 % 1000))" "$((previous % 1000))"
+  fi
+fi
+code=$(version_code "$tag")
+if [[ -n ${2:-} ]]; then
   if (( code <= previous )); then
     echo "$tag must be newer than the latest release ($2)" >&2
     exit 1
   fi
 fi
+echo "tag=$tag"
 echo "version=${tag#v}"
 echo "code=$code"

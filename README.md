@@ -64,15 +64,10 @@ cd duanju-assistant
 
 ## 发布新版（维护者）
 
-先把要发布的提交推到 `main`。在该提交上创建并推送新的版本标签，例如：
+将应用代码、资源或构建配置合入 `main` 即可发版。[Auto Tag](https://github.com/sunzhengya/duanju-assistant/actions/workflows/auto-tag.yml) 自动递增补丁号（如 `v0.1.0` → `v0.1.1`），为该提交创建标签并启动 [Android Release](https://github.com/sunzhengya/duanju-assistant/actions/workflows/release.yml)。只改文档、单元测试或工作流不会触发发布。
 
-```sh
-git tag v0.1.1
-git push origin v0.1.1
-```
-
-[Android Release](https://github.com/sunzhengya/duanju-assistant/actions/workflows/release.yml) 会运行单元测试、构建正式 APK、校验签名，随后发布安装包、SHA-256 校验文件和更新说明。首页下载链接自动指向最新版。仅推送代码不会发布。
+测试、构建和签名校验通过后，GitHub 会发布 APK、SHA-256 校验文件和更新说明。首页下载链接自动指向最新版。如果构建失败，标签会保留，可在 Actions 中重跑失败的任务。
 
 - 标签格式为 `v主版本.次版本.修订号`，必须高于最新正式版。工作流从标签生成 `versionName` 和 `versionCode`，无需手改 Gradle。后两段各为 0–999，不带前导零。
-- 在 Actions 中选择 **Run workflow** 可用临时密钥演练构建与签名，不会创建标签或 Release。
+- 在 `main` 上手动运行 **Auto Tag** 可演练版本计算、构建和临时签名，不会创建标签或 Release。
 - 正式签名使用 `android-release` 环境中的 `ANDROID_KEYSTORE_BASE64` 和 `ANDROID_KEYSTORE_PASSWORD`。保留原密钥的离线备份，切勿提交密钥或密码。
